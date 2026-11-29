@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="robots" content="noindex, nofollow" />
+<title>MORI CARE 90s iPad 提詞機｜慢速捲動 × 語音關鍵字追蹤</title>
+<style>
+  :root {
+    --bg: #080c0a;
+    --panel: #111915;
+    --panel-bd: #24362d;
+    --ink: #f4f7f5;
+    --muted: #8fa399;
+    --aries: #10b981;
+    --lingyen: #38bdf8;
+    --vo: #a78bfa;
+    --climax: #f59e0b;
+    --danger: #ef4444;
+    --font-size: 42px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    overflow: hidden;
+  }
+
+  /* Top Control Bar */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 40;
+    background: rgba(14, 21, 18, 0.94);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--panel-bd);
+    padding: 8px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    border: 1px solid #2d4238;
+    background: #18251f;
+    color: #eef5f1;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.08s ease, background 0.15s ease;
+    user-select: none;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn.primary { background: #10b981; border-color: #10b981; color: #052217; }
+  .btn.primary.running { background: #f59e0b; border-color: #f59e0b; color: #241300; }
+  .btn.voice-on { background: #dc2626; border-color: #ef4444; color: #fff; animation: pulse 1.6s infinite; }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.45); }
+    50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+  }
+
+  .ctrl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #121c17;
+    border: 1px solid #22322a;
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .ctrl-group input[type="range"] {
+    width: 82px;
+    accent-color: #10b981;
+  }
+  .ctrl-group strong { color: #fff; min-width: 34px; text-align: right; }
+
+  .timer-pill {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    font-size: 17px;
+    font-weight: 800;
+    color: #a7f3d0;
+    background: #0d1914;
+    border: 1px solid #244034;
+    padding: 6px 12px;
+    border-radius: 10px;
+  }
+  .timer-pill.over { color: #fca5a5; border-color: #ef4444; }
+
+  /* Progress bar right under topbar */
+  .progress-wrap {
+    position: fixed;
+    top: 56px; left: 0; right: 0;
+    height: 4px;
+    background: #17231d;
+    z-index: 39;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #10b981, #38bdf8, #f59e0b);
+    transition: width 0.1s linear;
+  }
+
+  /* Eye-line reading guide (upper third, right below iPad/iPhone lens) */
+  .eyeline {
+    position: fixed;
+    top: 28%;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(16,185,129,0.55), rgba(16,185,129,0.08) 25%, rgba(16,185,129,0.08) 75%, rgba(16,185,129,0.55));
+    pointer-events: none;
+    z-index: 15;
+  }
+  .eyeline::before {
+    content: "▶ 視線對齊線";
+    position: absolute;
+    left: 10px;
+    top: -19px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #34d399;
+    letter-spacing: 0.04em;
+  }
+
+  /* Main scrolling viewport */
+  .stage {
+    position: fixed;
+    inset: 60px 0 64px 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: auto;
+    padding: 22vh 7vw 58vh 7vw;
+  }
+  .stage.mirrored .script-list {
+    transform: scaleX(-1);
+  }
+  .script-list {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .cue {
+    padding: 20px 24px;
+    border-radius: 18px;
+    border: 1.5px solid #1c2a23;
+    background: rgba(17, 25, 21, 0.55);
+    opacity: 0.42;
+    transition: opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+    cursor: pointer;
+  }
+  .cue.active {
+    opacity: 1;
+    background: rgba(20, 34, 27, 0.96);
+    border-color: #2dd4bf;
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35), 0 14px 36px rgba(0, 0, 0, 0.55);
+  }
+  .cue.done { opacity: 0.28; }
+
+  .cue-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .spk {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: #05110c;
+  }
+  .spk.aries { background: var(--aries); }
+  .spk.lingyen { background: var(--lingyen); }
+  .spk.vo { background: var(--vo); }
+  .spk.climax { background: var(--climax); }
+  .cue-time {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .cue-action {
+    font-size: 12.5px;
+    color: #fcd34d;
+    font-weight: 600;
+  }
+
+  .en {
+    font-size: var(--font-size);
+    line-height: 1.38;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: 0.005em;
+  }
+  .en b {
+    color: #6ee7b7;
+    font-weight: 800;
+  }
+  .en .slash {
+    color: #f59e0b;
+    font-weight: 800;
+    padding: 0 4px;
+  }
+  .zh {
+    margin-top: 10px;
+    font-size: calc(var(--font-size) * 0.44);
+    line-height: 1.45;
+    color: #9cb3a8;
+  }
+  body.hide-zh .zh { display: none; }
+
+  /* Bottom Bar: Voice Transcript + Big Prev/Next Touch Buttons */
+  .bottombar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 64px;
+    z-index: 40;
+    background: rgba(14, 21, 18, 0.96);
+    border-top: 1px solid var(--panel-bd);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .voice-feed {
+    flex: 1;
+    min-width: 0;
+    background: #0b120f;
+    border: 1px solid #203129;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 13px;
+    color: #a7f3d0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .voice-feed span.hint { color: var(--muted); }
+  .nav-btn {
+    padding: 11px 18px;
+    font-size: 15px;
+    border-radius: 12px;
+  }
+
+  /* 3-2-1 Countdown Overlay */
+  .countdown {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(5, 9, 7, 0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .countdown.show { display: flex; }
+  .countdown .num {
+    font-size: 130px;
+    font-weight: 900;
+    color: #34d399;
+    line-height: 1;
+  }
+  .countdown .sub { font-size: 20px; color: #dbe7e1; font-weight: 700; }
+
+  @media (max-width: 700px) {
+    :root { --font-size: 28px; }
+    .topbar { padding: 6px 8px; gap: 5px; }
+    .btn { padding: 6px 9px; font-size: 12.5px; }
+    .ctrl-group input[type="range"] { width: 58px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button id="btnPlay" class="btn primary">▶ 開始 (3-2-1)</button>
+  <button id="btnReset" class="btn">↺ 重頭</button>
+  <button id="btnVoice" class="btn">🎙️ 語音跟讀：關</button>
+
+  <div class="ctrl-group" title="調整整篇自動捲完的目標秒數">
+    <span>總長</span>
+    <input id="rngDur" type="range" min="65" max="110" step="1" value="85" />
+    <strong id="lblDur">85s</strong>
+  </div>
+
+  <div class="ctrl-group" title="調整英文字體大小">
+    <span>字大</span>
+    <input id="rngFont" type="range" min="24" max="66" step="2" value="42" />
+    <strong id="lblFont">42</strong>
+  </div>
+
+  <button id="btnZh" class="btn">中譯：開</button>
+  <button id="btnMirror" class="btn">鏡像：關</button>
+
+  <div id="timerPill" class="timer-pill">00:00 / 01:25</div>
+</div>
+
+<div class="progress-wrap"><div id="progFill" class="progress-fill"></div></div>
+<div class="eyeline"></div>
+
+<div id="stage" class="stage">
+  <div id="scriptList" class="script-list"></div>
+</div>
+
+<div class="bottombar">
+  <button id="btnPrev" class="btn nav-btn">◀ 上一句</button>
+  <div id="voiceFeed" class="voice-feed">
+    <span class="hint">可按「▶ 開始」慢速 85 秒自動捲動，或開「🎙️ 語音跟讀」（唸關鍵字自動跳句；說 <b>"go back"</b> / <b>"回到上一句"</b> 可退回上一句）</span>
+  </div>
+  <button id="btnNext" class="btn nav-btn">下一句 ▶</button>
+</div>
+
+<div id="countdown" class="countdown">
+  <div id="cdNum" class="num">3</div>
+  <div class="sub">準備直視鏡頭・微笑開始</div>
+</div>
+
+<script>
+// Exact V2.6 Stanford 90s Script (197 words, ~85s with +5s buffer)
+const CUES = [
+  {
+    id: 0, spk: "ARIES", cls: "aries", time: "0:00 – 0:04", weight: 9,
+    action: "開鏡站定・沉穩直視鏡頭破題",
+    en: `Every day, <b>medication mistakes</b> put seniors in the <b>hospital</b>.`,
+    zh: `每天都有長輩因用藥錯誤住進醫院。`,
+    kw: ["every day", "medication", "mistakes", "seniors", "hospital"]
+  },
+  {
+    id: 1, spk: "ARIES", cls: "aries", time: "0:04 – 0:11", weight: 19,
+    action: "語速放慢・強調失智與慢性病每日服藥",
+    en: `For older adults living alone—with <b>memory loss</b> or <b>chronic illness</b> on <b>daily medication</b>—missing a pill or <b>double-dosing</b> is dangerous,`,
+    zh: `對獨居長輩——特別是伴隨記憶退化或因慢性病需每日服藥的長輩——漏吃藥或誤服雙倍劑量都非常危險，`,
+    kw: ["living alone", "memory loss", "chronic", "illness", "daily medication", "missing a pill", "double", "dangerous"]
+  },
+  {
+    id: 2, spk: "ARIES", cls: "aries", time: "0:11 – 0:14", weight: 8,
+    action: "點出長照重擔・眼神交棒給令妍",
+    en: `and <b>long-term caregivers</b> carry a <b>heavy burden</b>.`,
+    zh: `也讓長照照護者背負沉重壓力。`,
+    kw: ["long-term", "caregivers", "carry", "heavy", "burden"]
+  },
+  {
+    id: 3, spk: "LING-YEN", cls: "lingyen", time: "0:14 – 0:20", weight: 16,
+    action: "令妍接棒・語氣堅定點破藥盒與鏡頭兩難",
+    en: `Plastic <b>pillboxes</b> cannot prevent <b>overdose</b>, <span class="slash">/</span> and indoor <b>cameras</b> trigger anxiety and strip away <b>human dignity</b>.`,
+    zh: `傳統塑膠藥盒無法防止誤服過量，而室內攝影機則會引發焦慮、剝奪長輩尊嚴。`,
+    kw: ["plastic", "pillboxes", "pillbox", "prevent", "overdose", "indoor", "cameras", "anxiety", "strip away", "dignity"]
+  },
+  {
+    id: 4, spk: "LING-YEN", cls: "lingyen", time: "0:20 – 0:23", weight: 9,
+    action: "自信帶出陽明交大 MORI CARE",
+    en: `At <b>NYCU</b>, we built <b>MORI CARE</b> to solve both.`,
+    zh: `在陽明交大，我們打造了 MORI CARE 來同時解決這兩大難題。`,
+    kw: ["nycu", "built", "mori care", "mori", "solve both"]
+  },
+  {
+    id: 5, spk: "ARIES (VO)", cls: "vo", time: "0:23 – 0:31", weight: 20,
+    action: "3D 剖視動畫旁白・物理自鎖門定時開啟",
+    en: `MORI CARE is a <b>tabletop companion robot</b> that secures unscheduled pills—opening its <b>self-locking door</b> only when a dose is due.`,
+    zh: `MORI CARE 是一台桌面照護機器人，平時物理鎖護未到時段藥物，僅在應服藥時開啟自鎖門。`,
+    kw: ["tabletop", "companion", "robot", "secures", "unscheduled", "self-locking", "locking door", "dose is due"]
+  },
+  {
+    id: 6, spk: "ARIES (VO)", cls: "vo", time: "0:31 – 0:39", weight: 16,
+    action: "3D 感測與床畔波紋旁白",
+    en: `<b>Load-cell and Hall sensors</b> track release and pickup, <span class="slash">/</span> alongside <b>camera-free bedside</b> presence and breathing sensing.`,
+    zh: `荷重與霍爾感測會追蹤出藥與取藥，並搭配無鏡頭床畔在床與呼吸感測。`,
+    kw: ["load-cell", "load cell", "hall", "sensors", "release", "pickup", "bedside", "presence", "breathing"]
+  },
+  {
+    id: 7, spk: "LING-YEN ★抽小盒", cls: "climax", time: "0:39 – 0:47", weight: 20,
+    action: "實拍高潮！只捏兩側 PINCH 區垂直上提 15cm 停 2–3 秒",
+    en: `From <b>home care</b> to <b>day-care centers</b> or <b>daily outings</b>, <span class="slash">/</span> one light lift detaches our <b>three-row portable cassette</b>, keeping remaining doses covered.`,
+    zh: `從居家照護到日照中心或日常外出活動，輕輕一提就能抽離三排隨行藥匣，同時讓剩餘藥量維持遮蔽保護。`,
+    kw: ["home care", "day-care", "daycare", "outings", "light lift", "detaches", "three-row", "portable", "cassette", "covered"]
+  },
+  {
+    id: 8, spk: "ARIES (VO)", cls: "vo", time: "0:47 – 0:58", weight: 25,
+    action: "靜夜琥珀夜燈＋開發中外加夜燈與防跌感測（免穿戴）",
+    en: `At night, a <b>warm amber nightlight</b> guides bedside steps— <span class="slash">/</span> pairing with <b>add-on nightlights and camera-free fall sensors</b> in development for <b>whole-home safety</b>, <span class="slash">/</span> with <b>nothing to wear</b>.`,
+    zh: `到了夜晚，溫暖的琥珀底座夜燈會指引床畔起夜步伐，並搭配開發中的外加夜燈與無鏡頭防跌感測器，免穿戴守護全屋安全。`,
+    kw: ["at night", "amber", "nightlight", "guides", "steps", "pairing", "add-on", "fall sensors", "whole-home", "nothing to wear"]
+  },
+  {
+    id: 9, spk: "LING-YEN", cls: "lingyen", time: "0:58 – 1:09", weight: 26,
+    action: "令妍近景特寫・尾句 care, not control 放慢微笑",
+    en: `All data stays <b>on the device</b> in a <b>non-medical</b> scope—alerting <b>family or long-term care staff</b> step by step, <span class="slash">/</span> so check-ins feel like <b>care, not control</b>.`,
+    zh: `所有資料都留在機上處理、嚴守非醫療器材範圍——逐步通知家屬或長照人員，讓日常關心感覺像溫暖照護，而不是監控。`,
+    kw: ["all data", "on the device", "non-medical", "scope", "alerting", "care staff", "step by step", "check-ins", "not control"]
+  },
+  {
+    id: 10, spk: "ARIES", cls: "aries", time: "1:09 – 1:15", weight: 15,
+    action: "雙人中景收尾・清晰唸出 mori-next dot com",
+    en: `We're building MORI CARE for <b>homes and long-term care</b>—see our vision and journey at <b>morinext.com</b>.`,
+    zh: `我們正為家庭與長照場域打造 MORI CARE——歡迎至 morinext.com 見證我們的創作理念與歷程。`,
+    kw: ["building", "homes and long-term", "vision", "journey", "morinext"]
+  },
+  {
+    id: 11, spk: "LING-YEN", cls: "lingyen", time: "1:15 – 1:21", weight: 16,
+    action: "全片最後一句！微笑從容收尾，停頓 1 秒進字卡",
+    en: `Because <b>longevity</b> isn't just living longer— <span class="slash">/</span> it's <b>aging safely, with dignity</b>, in the <b>home you love</b>.`,
+    zh: `因為「長壽」不只是活得更久——而是能安全、有尊嚴地，在你所愛的家裡慢慢變老。`,
+    kw: ["because", "longevity", "living longer", "aging safely", "home you love"]
+  },
+  {
+    id: 12, spk: "END CARD", cls: "vo", time: "1:21 – 1:25", weight: 0,
+    action: "保持微笑定格 2 秒！（距 90s 尚有 +5 秒安全緩衝）",
+    en: `<b>MORI CARE</b> — Safe Medication. Camera-Free Dignity. <br/><span style="font-size:0.6em;color:#a7f3d0;">Team NYCU / MORINEXT · morinext.com · care.morinext.com</span>`,
+    zh: `錄完這條保持微笑 2 秒再按停止！`,
+    kw: []
+  }
+];
+
+const stage = document.getElementById("stage");
+const scriptList = document.getElementById("scriptList");
+const btnPlay = document.getElementById("btnPlay");
+const btnReset = document.getElementById("btnReset");
+const btnVoice = document.getElementById("btnVoice");
+const btnPrev = document.getElementById("btnPrev");
+const btnNext = document.getElementById("btnNext");
+const btnZh = document.getElementById("btnZh");
+const btnMirror = document.getElementById("btnMirror");
+const rngDur = document.getElementById("rngDur");
+const lblDur = document.getElementById("lblDur");
+const rngFont = document.getElementById("rngFont");
+const lblFont = document.getElementById("lblFont");
+const timerPill = document.getElementById("timerPill");
+const progFill = document.getElementById("progFill");
+const voiceFeed = document.getElementById("voiceFeed");
+const countdownEl = document.getElementById("countdown");
+const cdNum = document.getElementById("cdNum");
+
+let activeIdx = 0;
+let isRunning = false;
+let elapsedMs = 0;
+let lastFrameTs = null;
+let targetSec = 85;
+let rafId = null;
+
+// Build DOM
+const cueEls = CUES.map((c, idx) => {
+  const el = document.createElement("div");
+  el.className = "cue" + (idx === 0 ? " active" : "");
+  el.innerHTML = `
+    <div class="cue-meta">
+      <span class="spk ${c.cls}">${c.spk}</span>
+      <span class="cue-time">${c.time}</span>
+      <span class="cue-action">${c.action}</span>
+    </div>
+    <div class="en">${c.en}</div>
+    <div class="zh">${c.zh}</div>
+  `;
+  el.addEventListener("click", () => {
+    jumpToCue(idx, true);
+  });
+  scriptList.appendChild(el);
+  return el;
+});
+
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function updateTimerUI() {
+  const sec = elapsedMs / 1000;
+  timerPill.textContent = `${fmtTime(sec)} / ${fmtTime(targetSec)}`;
+  timerPill.classList.toggle("over", sec > 90);
+  const pct = Math.min(100, (sec / targetSec) * 100);
+  progFill.style.width = pct + "%";
+}
+
+function getTargetScrollTopForCue(idx) {
+  const el = cueEls[idx];
+  if (!el) return 0;
+  const eyelineOffset = stage.clientHeight * 0.24;
+  return Math.max(0, el.offsetTop - eyelineOffset);
+}
+
+function setActiveCue(idx, smoothScroll = true) {
+  activeIdx = Math.max(0, Math.min(CUES.length - 1, idx));
+  cueEls.forEach((el, i) => {
+    el.classList.toggle("active", i === activeIdx);
+    el.classList.toggle("done", i < activeIdx);
+  });
+  if (smoothScroll) {
+    stage.scrollTo({ top: getTargetScrollTopForCue(activeIdx), behavior: "smooth" });
+  }
+}
+
+function jumpToCue(idx, syncTimer = true) {
+  const clamped = Math.max(0, Math.min(CUES.length - 1, idx));
+  setActiveCue(clamped, true);
+  if (syncTimer) {
+    const totalW = CUES.reduce((s, c) => s + c.weight, 0);
+    let priorW = 0;
+    for (let i = 0; i < clamped; i++) priorW += CUES[i].weight;
+    const speakBudget = Math.max(20, targetSec - 4);
+    elapsedMs = (priorW / totalW) * speakBudget * 1000;
+    updateTimerUI();
+  }
+}
+
+// Compute which cue corresponds to current scrollTop
+function syncActiveCueFromScroll() {
+  const eyeY = stage.scrollTop + stage.clientHeight * 0.28;
+  let best = 0;
+  for (let i = 0; i < cueEls.length; i++) {
+    if (cueEls[i].offsetTop <= eyeY + 24) best = i;
+  }
+  if (best !== activeIdx) {
+    activeIdx = best;
+    cueEls.forEach((el, i) => {
+      el.classList.toggle("active", i === activeIdx);
+      el.classList.toggle("done", i < activeIdx);
+    });
+  }
+}
+
+function tick(ts) {
+  if (!isRunning) return;
+  if (lastFrameTs == null) lastFrameTs = ts;
+  const dt = ts - lastFrameTs;
+  lastFrameTs = ts;
+
+  elapsedMs += dt;
+  updateTimerUI();
+
+  // Smooth linear scroll across total speaking duration (targetSec - 4s end card)
+  const speakMs = Math.max(15000, (targetSec - 4) * 1000);
+  const startTop = getTargetScrollTopForCue(0);
+  const endTop = getTargetScrollTopForCue(CUES.length - 1);
+  const frac = Math.min(1, elapsedMs / speakMs);
+  stage.scrollTop = startTop + (endTop - startTop) * frac;
+  syncActiveCueFromScroll();
+
+  if (elapsedMs >= targetSec * 1000) {
+    stopScroll();
+    return;
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+function startScrollImmediate() {
+  isRunning = true;
+  lastFrameTs = null;
+  btnPlay.textContent = "⏸ 暫停";
+  btnPlay.classList.add("running");
+  rafId = requestAnimationFrame(tick);
+}
+
+function stopScroll() {
+  isRunning = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+  btnPlay.textContent = elapsedMs > 0 ? "▶ 繼續" : "▶ 開始 (3-2-1)";
+  btnPlay.classList.remove("running");
+}
+
+function startWithCountdown() {
+  if (elapsedMs > 500) {
+    startScrollImmediate();
+    return;
+  }
+  let n = 3;
+  cdNum.textContent = n;
+  countdownEl.classList.add("show");
+  const iv = setInterval(() => {
+    n -= 1;
+    if (n <= 0) {
+      clearInterval(iv);
+      countdownEl.classList.remove("show");
+      startScrollImmediate();
+    } else {
+      cdNum.textContent = n;
+    }
+  }, 800);
+}
+
+btnPlay.addEventListener("click", () => {
+  if (isRunning) stopScroll();
+  else startWithCountdown();
+});
+
+btnReset.addEventListener("click", () => {
+  stopScroll();
+  elapsedMs = 0;
+  setActiveCue(0, true);
+  updateTimerUI();
+  btnPlay.textContent = "▶ 開始 (3-2-1)";
+});
+
+btnPrev.addEventListener("click", () => jumpToCue(activeIdx - 1, true));
+btnNext.addEventListener("click", () => jumpToCue(activeIdx + 1, true));
+
+rngDur.addEventListener("input", () => {
+  targetSec = Number(rngDur.value);
+  lblDur.textContent = targetSec + "s";
+  updateTimerUI();
+});
+
+rngFont.addEventListener("input", () => {
+  const px = rngFont.value;
+  document.documentElement.style.setProperty("--font-size", px + "px");
+  lblFont.textContent = px;
+});
+
+btnZh.addEventListener("click", () => {
+  const hidden = document.body.classList.toggle("hide-zh");
+  btnZh.textContent = hidden ? "中譯：關" : "中譯：開";
+});
+
+btnMirror.addEventListener("click", () => {
+  const m = stage.classList.toggle("mirrored");
+  btnMirror.textContent = m ? "鏡像：開" : "鏡像：關";
+});
+
+// Keyboard & Bluetooth clicker shortcuts
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); btnPlay.click(); }
+  else if (e.code === "ArrowUp" || e.code === "ArrowLeft" || e.code === "PageUp") { e.preventDefault(); jumpToCue(activeIdx - 1, true); }
+  else if (e.code === "ArrowDown" || e.code === "ArrowRight" || e.code === "PageDown") { e.preventDefault(); jumpToCue(activeIdx + 1, true); }
+  else if (e.code === "KeyR") { btnReset.click(); }
+});
+
+// =========================================================================
+// VOICE KEYWORD TRACKER + VOICE COMMANDS ("go back" / "回到上一句")
+// =========================================================================
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null;
+let voiceActive = false;
+let lastCmdTs = 0;
+
+function handleTranscript(rawText) {
+  const txt = rawText.toLowerCase().trim();
+  if (!txt) return;
+  voiceFeed.innerHTML = `🎙️ 聽見：<b>${rawText.slice(-64)}</b>`;
+
+  const now = Date.now();
+  // 1. Voice back / repeat / restart commands (cooldown 1.6s)
+  if (now - lastCmdTs > 1600) {
+    if (/(go back|previous|back up|上一句|回到上一句|退回|重唸上一句)/.test(txt)) {
+      lastCmdTs = now;
+      jumpToCue(Math.max(0, activeIdx - 1), true);
+      voiceFeed.innerHTML = `↩️ <b>口令觸發：已回到上一句（第 ${activeIdx + 1} 句）</b>`;
+      return;
+    }
+    if (/(start over|restart|重頭|從頭開始)/.test(txt)) {
+      lastCmdTs = now;
+      jumpToCue(0, true);
+      voiceFeed.innerHTML = `↺ <b>口令觸發：已回到第 1 句</b>`;
+      return;
+    }
+    if (/(next line|skip|下一句)/.test(txt)) {
+      lastCmdTs = now;
+      jumpToCue(activeIdx + 1, true);
+      voiceFeed.innerHTML = `⏭️ <b>口令觸發：跳到下一句（第 ${activeIdx + 1} 句）</b>`;
+      return;
+    }
+  }
+
+  // 2. Smart forward keyword matching (checks current + next 2 cues so we never jump randomly)
+  const searchWindow = [activeIdx, activeIdx + 1, activeIdx + 2].filter(i => i < CUES.length);
+  for (let i = searchWindow.length - 1; i >= 0; i--) {
+    const ci = searchWindow[i];
+    const kws = CUES[ci].kw;
+    for (const kw of kws) {
+      if (txt.includes(kw)) {
+        if (ci !== activeIdx) {
+          jumpToCue(ci, !isRunning);
+        }
+        return;
+      }
+    }
+  }
+}
+
+function toggleVoice() {
+  if (!SpeechRecognition) {
+    voiceFeed.innerHTML = `⚠️ 此瀏覽器不支援語音辨識，請用 iPad <b>Safari</b> 開啟 HTTPS 網址，或直接用「▶ 開始」慢速自動捲動！`;
+    return;
+  }
+  if (voiceActive) {
+    voiceActive = false;
+    try { recog && recog.stop(); } catch (_) {}
+    btnVoice.textContent = "🎙️ 語音跟讀：關";
+    btnVoice.classList.remove("voice-on");
+    voiceFeed.innerHTML = `<span class="hint">語音跟讀已關閉（可使用「▶ 開始」自動捲動或點選句子）</span>`;
+    return;
+  }
+  recog = new SpeechRecognition();
+  recog.continuous = true;
+  recog.interimResults = true;
+  recog.lang = "en-US";
+  recog.onresult = (evt) => {
+    let chunk = "";
+    for (let i = evt.resultIndex; i < evt.results.length; i++) {
+      chunk += " " + evt.results[i][0].transcript;
+    }
+    handleTranscript(chunk);
+  };
+  recog.onerror = (evt) => {
+    voiceFeed.innerHTML = `⚠️ 語音偵測提示：${evt.error}（請確認 iPad 已允許麥克風權限，或改用自動捲動）`;
+  };
+  recog.onend = () => {
+    if (voiceActive) {
+      try { recog.start(); } catch (_) {}
+    }
+  };
+  try {
+    recog.start();
+    voiceActive = true;
+    btnVoice.textContent = "🎙️ 語音跟讀：開";
+    btnVoice.classList.add("voice-on");
+    voiceFeed.innerHTML = `🎙️ <b>語音跟讀已啟動！</b>直接唸英文講稿即自動跟隨，唸 <b>"go back"</b> 可退回上一句`;
+  } catch (e) {
+    voiceFeed.innerHTML = `⚠️ 無法啟動麥克風：${e.message}`;
+  }
+}
+
+btnVoice.addEventListener("click", toggleVoice);
+
+// Initialize position
+setTimeout(() => {
+  setActiveCue(0, false);
+  stage.scrollTop = getTargetScrollTopForCue(0);
+  updateTimerUI();
+}, 60);
+</script>
+</body>
+</html>
