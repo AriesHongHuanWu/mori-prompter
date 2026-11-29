@@ -199,6 +199,16 @@
     color: #fcd34d;
     font-weight: 600;
   }
+  .cue-trigger {
+    margin-left: auto;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
 
   .en {
     font-size: var(--font-size);
@@ -291,7 +301,7 @@
 <div class="topbar">
   <button id="btnPlay" class="btn primary">▶ 開始 (3-2-1)</button>
   <button id="btnReset" class="btn">↺ 重頭</button>
-  <button id="btnVoice" class="btn">🎙️ 語音跟讀：關</button>
+  <button id="btnVoice" class="btn">🎙️ 智慧跟讀：關</button>
 
   <div class="ctrl-group" title="調整整篇自動捲完的目標秒數">
     <span>總長</span>
@@ -321,7 +331,7 @@
 <div class="bottombar">
   <button id="btnPrev" class="btn nav-btn">◀ 上一句</button>
   <div id="voiceFeed" class="voice-feed">
-    <span class="hint">可按「▶ 開始」慢速 85 秒自動捲動，或開「🎙️ 語音跟讀」（唸關鍵字自動跳句；說 <b>"go back"</b> / <b>"回到上一句"</b> 可退回上一句）</span>
+    <span class="hint">按「🎙️ 智慧跟讀」：<b>聽到每句右上角關鍵字才自動跳下一句</b>（不會自己亂滾！說 <b>"go back"</b> / <b>"回到上一句"</b> 退回）</span>
   </div>
   <button id="btnNext" class="btn nav-btn">下一句 ▶</button>
 </div>
@@ -337,93 +347,106 @@ const CUES = [
   {
     id: 0, spk: "ARIES", cls: "aries", time: "0:00 – 0:04", weight: 9,
     action: "開鏡站定・沉穩直視鏡頭破題",
+    triggerLabel: "hospital",
     en: `Every day, <b>medication mistakes</b> put seniors in the <b>hospital</b>.`,
     zh: `每天都有長輩因用藥錯誤住進醫院。`,
-    kw: ["every day", "medication", "mistakes", "seniors", "hospital"]
+    nextKw: ["hospital", "put seniors in"]
   },
   {
     id: 1, spk: "ARIES", cls: "aries", time: "0:04 – 0:11", weight: 19,
     action: "語速放慢・強調失智與慢性病每日服藥",
+    triggerLabel: "dangerous",
     en: `For older adults living alone—with <b>memory loss</b> or <b>chronic illness</b> on <b>daily medication</b>—missing a pill or <b>double-dosing</b> is dangerous,`,
     zh: `對獨居長輩——特別是伴隨記憶退化或因慢性病需每日服藥的長輩——漏吃藥或誤服雙倍劑量都非常危險，`,
-    kw: ["living alone", "memory loss", "chronic", "illness", "daily medication", "missing a pill", "double", "dangerous"]
+    nextKw: ["dangerous", "is dangerous", "double dosing", "double-dosing", "double dose"]
   },
   {
     id: 2, spk: "ARIES", cls: "aries", time: "0:11 – 0:14", weight: 8,
     action: "點出長照重擔・眼神交棒給令妍",
+    triggerLabel: "burden",
     en: `and <b>long-term caregivers</b> carry a <b>heavy burden</b>.`,
     zh: `也讓長照照護者背負沉重壓力。`,
-    kw: ["long-term", "caregivers", "carry", "heavy", "burden"]
+    nextKw: ["burden", "heavy burden", "carry a heavy"]
   },
   {
     id: 3, spk: "LING-YEN", cls: "lingyen", time: "0:14 – 0:20", weight: 16,
     action: "令妍接棒・語氣堅定點破藥盒與鏡頭兩難",
+    triggerLabel: "dignity",
     en: `Plastic <b>pillboxes</b> cannot prevent <b>overdose</b>, <span class="slash">/</span> and indoor <b>cameras</b> trigger anxiety and strip away <b>human dignity</b>.`,
     zh: `傳統塑膠藥盒無法防止誤服過量，而室內攝影機則會引發焦慮、剝奪長輩尊嚴。`,
-    kw: ["plastic", "pillboxes", "pillbox", "prevent", "overdose", "indoor", "cameras", "anxiety", "strip away", "dignity"]
+    nextKw: ["dignity", "human dignity", "strip away"]
   },
   {
     id: 4, spk: "LING-YEN", cls: "lingyen", time: "0:20 – 0:23", weight: 9,
     action: "自信帶出陽明交大 MORI CARE",
+    triggerLabel: "solve both",
     en: `At <b>NYCU</b>, we built <b>MORI CARE</b> to solve both.`,
     zh: `在陽明交大，我們打造了 MORI CARE 來同時解決這兩大難題。`,
-    kw: ["nycu", "built", "mori care", "mori", "solve both"]
+    nextKw: ["solve both", "to solve", "both"]
   },
   {
     id: 5, spk: "ARIES (VO)", cls: "vo", time: "0:23 – 0:31", weight: 20,
     action: "3D 剖視動畫旁白・物理自鎖門定時開啟",
+    triggerLabel: "dose is due",
     en: `MORI CARE is a <b>tabletop companion robot</b> that secures unscheduled pills—opening its <b>self-locking door</b> only when a dose is due.`,
     zh: `MORI CARE 是一台桌面照護機器人，平時物理鎖護未到時段藥物，僅在應服藥時開啟自鎖門。`,
-    kw: ["tabletop", "companion", "robot", "secures", "unscheduled", "self-locking", "locking door", "dose is due"]
+    nextKw: ["dose is due", "is due", "due", "dose is do"]
   },
   {
     id: 6, spk: "ARIES (VO)", cls: "vo", time: "0:31 – 0:39", weight: 16,
     action: "3D 感測與床畔波紋旁白",
+    triggerLabel: "breathing sensing",
     en: `<b>Load-cell and Hall sensors</b> track release and pickup, <span class="slash">/</span> alongside <b>camera-free bedside</b> presence and breathing sensing.`,
     zh: `荷重與霍爾感測會追蹤出藥與取藥，並搭配無鏡頭床畔在床與呼吸感測。`,
-    kw: ["load-cell", "load cell", "hall", "sensors", "release", "pickup", "bedside", "presence", "breathing"]
+    nextKw: ["breathing sensing", "breathing", "sensing"]
   },
   {
     id: 7, spk: "LING-YEN ★抽小盒", cls: "climax", time: "0:39 – 0:47", weight: 20,
     action: "實拍高潮！只捏兩側 PINCH 區垂直上提 15cm 停 2–3 秒",
+    triggerLabel: "covered",
     en: `From <b>home care</b> to <b>day-care centers</b> or <b>daily outings</b>, <span class="slash">/</span> one light lift detaches our <b>three-row portable cassette</b>, keeping remaining doses covered.`,
     zh: `從居家照護到日照中心或日常外出活動，輕輕一提就能抽離三排隨行藥匣，同時讓剩餘藥量維持遮蔽保護。`,
-    kw: ["home care", "day-care", "daycare", "outings", "light lift", "detaches", "three-row", "portable", "cassette", "covered"]
+    nextKw: ["covered", "doses covered", "remaining doses"]
   },
   {
     id: 8, spk: "ARIES (VO)", cls: "vo", time: "0:47 – 0:58", weight: 25,
     action: "靜夜琥珀夜燈＋開發中外加夜燈與防跌感測（免穿戴）",
+    triggerLabel: "nothing to wear",
     en: `At night, a <b>warm amber nightlight</b> guides bedside steps— <span class="slash">/</span> pairing with <b>add-on nightlights and camera-free fall sensors</b> in development for <b>whole-home safety</b>, <span class="slash">/</span> with <b>nothing to wear</b>.`,
     zh: `到了夜晚，溫暖的琥珀底座夜燈會指引床畔起夜步伐，並搭配開發中的外加夜燈與無鏡頭防跌感測器，免穿戴守護全屋安全。`,
-    kw: ["at night", "amber", "nightlight", "guides", "steps", "pairing", "add-on", "fall sensors", "whole-home", "nothing to wear"]
+    nextKw: ["nothing to wear", "to wear", "nothing to where"]
   },
   {
     id: 9, spk: "LING-YEN", cls: "lingyen", time: "0:58 – 1:09", weight: 26,
     action: "令妍近景特寫・尾句 care, not control 放慢微笑",
+    triggerLabel: "not control",
     en: `All data stays <b>on the device</b> in a <b>non-medical</b> scope—alerting <b>family or long-term care staff</b> step by step, <span class="slash">/</span> so check-ins feel like <b>care, not control</b>.`,
     zh: `所有資料都留在機上處理、嚴守非醫療器材範圍——逐步通知家屬或長照人員，讓日常關心感覺像溫暖照護，而不是監控。`,
-    kw: ["all data", "on the device", "non-medical", "scope", "alerting", "care staff", "step by step", "check-ins", "not control"]
+    nextKw: ["not control", "control"]
   },
   {
     id: 10, spk: "ARIES", cls: "aries", time: "1:09 – 1:15", weight: 15,
     action: "雙人中景收尾・清晰唸出 mori-next dot com",
+    triggerLabel: "morinext.com",
     en: `We're building MORI CARE for <b>homes and long-term care</b>—see our vision and journey at <b>morinext.com</b>.`,
     zh: `我們正為家庭與長照場域打造 MORI CARE——歡迎至 morinext.com 見證我們的創作理念與歷程。`,
-    kw: ["building", "homes and long-term", "vision", "journey", "morinext"]
+    nextKw: ["morinext", "mori next", "more next", "morning next", "dot com", ".com"]
   },
   {
     id: 11, spk: "LING-YEN", cls: "lingyen", time: "1:15 – 1:21", weight: 16,
     action: "全片最後一句！微笑從容收尾，停頓 1 秒進字卡",
+    triggerLabel: "home you love",
     en: `Because <b>longevity</b> isn't just living longer— <span class="slash">/</span> it's <b>aging safely, with dignity</b>, in the <b>home you love</b>.`,
     zh: `因為「長壽」不只是活得更久——而是能安全、有尊嚴地，在你所愛的家裡慢慢變老。`,
-    kw: ["because", "longevity", "living longer", "aging safely", "home you love"]
+    nextKw: ["home you love", "you love", "love"]
   },
   {
     id: 12, spk: "END CARD", cls: "vo", time: "1:21 – 1:25", weight: 0,
     action: "保持微笑定格 2 秒！（距 90s 尚有 +5 秒安全緩衝）",
+    triggerLabel: "",
     en: `<b>MORI CARE</b> — Safe Medication. Camera-Free Dignity. <br/><span style="font-size:0.6em;color:#a7f3d0;">Team NYCU / MORINEXT · morinext.com · care.morinext.com</span>`,
     zh: `錄完這條保持微笑 2 秒再按停止！`,
-    kw: []
+    nextKw: []
   }
 ];
 
@@ -462,6 +485,7 @@ const cueEls = CUES.map((c, idx) => {
       <span class="spk ${c.cls}">${c.spk}</span>
       <span class="cue-time">${c.time}</span>
       <span class="cue-action">${c.action}</span>
+      ${c.triggerLabel ? `<span class="cue-trigger">🔑 唸到「${c.triggerLabel}」跳下一句</span>` : ""}
     </div>
     <div class="en">${c.en}</div>
     <div class="zh">${c.zh}</div>
@@ -642,53 +666,64 @@ window.addEventListener("keydown", (e) => {
 });
 
 // =========================================================================
-// VOICE KEYWORD TRACKER + VOICE COMMANDS ("go back" / "回到上一句")
+// STRICT KEYWORD-TRIGGERED VOICE FOLLOW + VOICE COMMANDS ("go back" / "回到上一句")
+// Only advances to the next sentence when it hears the current sentence's trigger keyword!
 // =========================================================================
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recog = null;
 let voiceActive = false;
 let lastCmdTs = 0;
+let lastAdvanceTs = 0;
+let voiceTimerId = null;
+let lastMatchedRawLen = 0;
 
 function handleTranscript(rawText) {
   const txt = rawText.toLowerCase().trim();
   if (!txt) return;
-  voiceFeed.innerHTML = `🎙️ 聽見：<b>${rawText.slice(-64)}</b>`;
+  const recent = txt.slice(-90);
+  const curCue = CUES[activeIdx];
+  voiceFeed.innerHTML = `🎙️ 等待「<b>${curCue.triggerLabel || "結束"}</b>」｜聽見：${recent.slice(-46)}`;
 
   const now = Date.now();
   // 1. Voice back / repeat / restart commands (cooldown 1.6s)
   if (now - lastCmdTs > 1600) {
-    if (/(go back|previous|back up|上一句|回到上一句|退回|重唸上一句)/.test(txt)) {
+    if (/(go back|previous|back up|上一句|回到上一句|退回|重唸上一句)/.test(recent)) {
       lastCmdTs = now;
-      jumpToCue(Math.max(0, activeIdx - 1), true);
-      voiceFeed.innerHTML = `↩️ <b>口令觸發：已回到上一句（第 ${activeIdx + 1} 句）</b>`;
+      lastAdvanceTs = now;
+      jumpToCue(Math.max(0, activeIdx - 1), false);
+      voiceFeed.innerHTML = `↩️ <b>口令觸發：已退回上一句（等待「${CUES[activeIdx].triggerLabel}」）</b>`;
       return;
     }
-    if (/(start over|restart|重頭|從頭開始)/.test(txt)) {
+    if (/(start over|restart|重頭|從頭開始)/.test(recent)) {
       lastCmdTs = now;
-      jumpToCue(0, true);
-      voiceFeed.innerHTML = `↺ <b>口令觸發：已回到第 1 句</b>`;
+      lastAdvanceTs = now;
+      elapsedMs = 0;
+      updateTimerUI();
+      jumpToCue(0, false);
+      voiceFeed.innerHTML = `↺ <b>口令觸發：已回到第 1 句（等待「${CUES[0].triggerLabel}」）</b>`;
       return;
     }
-    if (/(next line|skip|下一句)/.test(txt)) {
+    if (/(next line|skip|下一句)/.test(recent)) {
       lastCmdTs = now;
-      jumpToCue(activeIdx + 1, true);
+      lastAdvanceTs = now;
+      jumpToCue(activeIdx + 1, false);
       voiceFeed.innerHTML = `⏭️ <b>口令觸發：跳到下一句（第 ${activeIdx + 1} 句）</b>`;
       return;
     }
   }
 
-  // 2. Smart forward keyword matching (checks current + next 2 cues so we never jump randomly)
-  const searchWindow = [activeIdx, activeIdx + 1, activeIdx + 2].filter(i => i < CUES.length);
-  for (let i = searchWindow.length - 1; i >= 0; i--) {
-    const ci = searchWindow[i];
-    const kws = CUES[ci].kw;
-    for (const kw of kws) {
-      if (txt.includes(kw)) {
-        if (ci !== activeIdx) {
-          jumpToCue(ci, !isRunning);
-        }
-        return;
-      }
+  // 2. STRICT trigger: ONLY advance +1 when the current cue's ending keyword is heard!
+  if (now - lastAdvanceTs < 1300) return;
+  if (!curCue || !curCue.nextKw || curCue.nextKw.length === 0) return;
+
+  for (const kw of curCue.nextKw) {
+    if (recent.includes(kw)) {
+      lastAdvanceTs = now;
+      const nextIdx = Math.min(CUES.length - 1, activeIdx + 1);
+      setActiveCue(nextIdx, true);
+      const nextLbl = CUES[nextIdx].triggerLabel;
+      voiceFeed.innerHTML = `✅ 偵測到「<b>${kw}</b>」→ 已跳下一句！${nextLbl ? `（等待「<b>${nextLbl}</b>」）` : "（🎉 全部完成！）"}`;
+      return;
     }
   }
 }
@@ -700,12 +735,15 @@ function toggleVoice() {
   }
   if (voiceActive) {
     voiceActive = false;
+    if (voiceTimerId) { clearInterval(voiceTimerId); voiceTimerId = null; }
     try { recog && recog.stop(); } catch (_) {}
-    btnVoice.textContent = "🎙️ 語音跟讀：關";
+    btnVoice.textContent = "🎙️ 智慧跟讀：關";
     btnVoice.classList.remove("voice-on");
-    voiceFeed.innerHTML = `<span class="hint">語音跟讀已關閉（可使用「▶ 開始」自動捲動或點選句子）</span>`;
+    voiceFeed.innerHTML = `<span class="hint">智慧跟讀已關閉（可使用「▶ 開始」自動捲動或手動點選句子）</span>`;
     return;
   }
+  // Stop continuous auto-scroll so the screen strictly waits for keywords!
+  if (isRunning) stopScroll();
   recog = new SpeechRecognition();
   recog.continuous = true;
   recog.interimResults = true;
@@ -728,9 +766,17 @@ function toggleVoice() {
   try {
     recog.start();
     voiceActive = true;
-    btnVoice.textContent = "🎙️ 語音跟讀：開";
+    btnVoice.textContent = "🎙️ 智慧跟讀：等待關鍵字";
     btnVoice.classList.add("voice-on");
-    voiceFeed.innerHTML = `🎙️ <b>語音跟讀已啟動！</b>直接唸英文講稿即自動跟隨，唸 <b>"go back"</b> 可退回上一句`;
+    voiceFeed.innerHTML = `🎙️ <b>智慧跟讀已啟動（畫面鎖定等待中）</b>：唸到「<b>${CUES[activeIdx].triggerLabel}</b>」才自動跳下一句！`;
+    // Keep elapsed timer ticking gently so founders can watch real total duration
+    if (voiceTimerId) clearInterval(voiceTimerId);
+    voiceTimerId = setInterval(() => {
+      if (voiceActive && activeIdx < CUES.length - 1) {
+        elapsedMs += 250;
+        updateTimerUI();
+      }
+    }, 250);
   } catch (e) {
     voiceFeed.innerHTML = `⚠️ 無法啟動麥克風：${e.message}`;
   }
