@@ -299,7 +299,18 @@
 <body>
 
 <div class="topbar">
-  <button id="btnPlay" class="btn primary">▶ 開始 (3-2-1)</button>
+  <button id="btnPlay" class="btn primary">▶ 開始</button>
+  <div class="ctrl-group" title="按下開始後的準備倒數秒數（方便按錄影再走回定位）">
+    <span>倒數</span>
+    <select id="selDelay" style="background:#0d1914;color:#a7f3d0;border:1px solid #2d4238;border-radius:6px;padding:3px 6px;font-weight:700;font-size:13px;">
+      <option value="3">3s</option>
+      <option value="10">10s</option>
+      <option value="15" selected>15s</option>
+      <option value="20">20s</option>
+      <option value="25">25s</option>
+      <option value="30">30s</option>
+    </select>
+  </div>
   <button id="btnReset" class="btn">↺ 重頭</button>
   <button id="btnVoice" class="btn">🎙️ 智慧跟讀：關</button>
 
@@ -337,8 +348,12 @@
 </div>
 
 <div id="countdown" class="countdown">
-  <div id="cdNum" class="num">3</div>
-  <div class="sub">準備直視鏡頭・微笑開始</div>
+  <div id="cdNum" class="num">15</div>
+  <div class="sub">請按手機錄影並從容走回座位站好・微笑準備！</div>
+  <div style="display:flex;gap:12px;margin-top:14px;">
+    <button id="btnSkipCd" class="btn primary" style="font-size:16px;padding:10px 20px;">⚡ 立刻開始</button>
+    <button id="btnCancelCd" class="btn" style="font-size:16px;padding:10px 20px;">✕ 取消</button>
+  </div>
 </div>
 
 <script>
@@ -468,6 +483,9 @@ const progFill = document.getElementById("progFill");
 const voiceFeed = document.getElementById("voiceFeed");
 const countdownEl = document.getElementById("countdown");
 const cdNum = document.getElementById("cdNum");
+const selDelay = document.getElementById("selDelay");
+const btnSkipCd = document.getElementById("btnSkipCd");
+const btnCancelCd = document.getElementById("btnCancelCd");
 
 let activeIdx = 0;
 let isRunning = false;
@@ -475,6 +493,7 @@ let elapsedMs = 0;
 let lastFrameTs = null;
 let targetSec = 85;
 let rafId = null;
+let cdInterval = null;
 
 // Build DOM
 const cueEls = CUES.map((c, idx) => {
@@ -595,8 +614,16 @@ function stopScroll() {
   isRunning = false;
   if (rafId) cancelAnimationFrame(rafId);
   rafId = null;
-  btnPlay.textContent = elapsedMs > 0 ? "▶ 繼續" : "▶ 開始 (3-2-1)";
+  btnPlay.textContent = elapsedMs > 0 ? "▶ 繼續" : "▶ 開始";
   btnPlay.classList.remove("running");
+}
+
+function clearCountdown() {
+  if (cdInterval) {
+    clearInterval(cdInterval);
+    cdInterval = null;
+  }
+  countdownEl.classList.remove("show");
 }
 
 function startWithCountdown() {
@@ -604,20 +631,29 @@ function startWithCountdown() {
     startScrollImmediate();
     return;
   }
-  let n = 3;
+  clearCountdown();
+  let n = Number(selDelay.value) || 15;
   cdNum.textContent = n;
   countdownEl.classList.add("show");
-  const iv = setInterval(() => {
+  cdInterval = setInterval(() => {
     n -= 1;
     if (n <= 0) {
-      clearInterval(iv);
-      countdownEl.classList.remove("show");
+      clearCountdown();
       startScrollImmediate();
     } else {
       cdNum.textContent = n;
     }
-  }, 800);
+  }, 1000);
 }
+
+btnSkipCd.addEventListener("click", () => {
+  clearCountdown();
+  startScrollImmediate();
+});
+
+btnCancelCd.addEventListener("click", () => {
+  clearCountdown();
+});
 
 btnPlay.addEventListener("click", () => {
   if (isRunning) stopScroll();
@@ -625,11 +661,12 @@ btnPlay.addEventListener("click", () => {
 });
 
 btnReset.addEventListener("click", () => {
+  clearCountdown();
   stopScroll();
   elapsedMs = 0;
   setActiveCue(0, true);
   updateTimerUI();
-  btnPlay.textContent = "▶ 開始 (3-2-1)";
+  btnPlay.textContent = "▶ 開始";
 });
 
 btnPrev.addEventListener("click", () => jumpToCue(activeIdx - 1, true));
